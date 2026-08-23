@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Smartwatch with Ultra-Vivid OLED Display & Sensor Callouts</title>
+  <style>
+    :root {
+      --bg: #070a12;
+      --card-bg: rgba(13, 20, 36, 0.9);
+      --border: rgba(56, 189, 248, 0.25);
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.45);
+      --red: #f43f5e;
+      --green: #10b981;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    #canvas-container {
+      width: 100vw;
+      height: 100vh;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+    }
+
+    /* Top Navigation / Controls */
+    header {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .brand-box {
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      padding: 14px 20px;
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+      pointer-events: auto;
+    }
+    .brand-box h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-box p {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .controls-toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+      max-width: 650px;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+    .btn:hover {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .btn.active {
+      background: var(--accent);
+      color: #04101e;
+      border-color: var(--accent);
+      box-shadow: 0 0 16px var(--accent-glow);
+    }
+    .btn.theme-btn {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #34d399;
+    }
+    .btn.theme-btn:hover {
+      background: rgba(16, 185, 129, 0.3);
+    }
+
+    /* 3D Callout HTML Pins */
+    #callout-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .callout-pin {
+      position: absolute;
+      pointer-events: auto;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transform: translate(-50%, -50%);
+      transition: opacity 0.3s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .callout-pin:hover {
+      transform: translate(-50%, -50%) scale(1.08);
+      z-index: 100;
+    }
+
+    .pin-beacon {
+      position: relative;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.3);
+      border: 2px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 15px var(--accent-glow);
+    }
+    .pin-beacon::after {
+      content: '';
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fff;
+    }
+    .pin-pulse {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      animation: pulse-ring 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.8); opacity: 1; }
+      100% { transform: scale(2.2); opacity: 0; }
+    }
+
+    .pin-label {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+      transition: all 0.2s ease;
+    }
+    .callout-pin:hover .pin-label {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Side Detail Panel */
+    #detail-panel {
+      position: absolute;
+      right: 20px;
+      top: 90px;
+      bottom: 30px;
+      width: 380px;
+      background: var(--card-bg);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 20px rgba(56, 189, 248, 0.15);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(420px);
+      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      overflow-y: auto;
+    }
+    #detail-panel.open {
+      transform: translateX(0);
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .panel-tag {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.15);
+      padding: 3px 8px;
+      border-radius: 4px;
+      display: inline-block;
+      margin-bottom: 6px;
+    }
+    .panel-title {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: #fff;
+    }
+    .close-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: var(--muted);
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .close-btn:hover {
+      background: rgba(244, 63, 94, 0.2);
+      border-color: var(--red);
+      color: #fff;
+    }
+
+    .section-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+      margin-top: 16px;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .section-title.def { color: var(--accent); }
+    .section-title.specs { color: var(--green); }
+    .section-title.clinical { color: var(--red); }
+
+    .panel-body p {
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+
+    .specs-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 0.78rem;
+    }
+    .specs-table td {
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .specs-table td:first-child {
+      color: var(--muted);
+      width: 40%;
+    }
+    .specs-table td:last-child {
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .clinical-box {
+      background: rgba(244, 63, 94, 0.1);
+      border-left: 3px solid var(--red);
+      border-radius: 0 8px 8px 0;
+      padding: 10px 12px;
+      margin-top: 8px;
+    }
+    .clinical-box p {
+      color: #fecdd3;
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+
+    /* Live Waveform Preview in Panel */
+    .waveform-container {
+      margin-top: 16px;
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 8px;
+      padding: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .waveform-title {
+      font-size: 0.68rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+    #panel-waveform {
+      width: 100%;
+      height: 60px;
+      display: block;
+    }
+
+    /* Instructions helper */
+    #help-hint {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 8px 18px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      pointer-events: none;
+      z-index: 10;
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+  </style>
+
+  <!-- Three.js + OrbitControls + TWEEN.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tween.js/18.6.4/tween.umd.js"></script>
+</head>
+<body>
+
+  <!-- 3D Canvas -->
+  <div id="canvas-container"></div>
+
+  <!-- 2D Overlay for Dynamic 3D Tracked Callouts -->
+  <div id="callout-layer"></div>
+
+  <!-- Header & View Controls -->
+  <header>
+    <div class="brand-box">
+      <h1>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="7"/><polyline points="12 9 12 12 13.5 13.5"/><path d="M16.51 17.35l-.35 3.83a2 2 0 0 1-2 1.82H9.83a2 2 0 0 1-2-1.82l-.35-3.83m.01-10.7l.35-3.83A2 2 0 0 1 9.83 1h4.35a2 2 0 0 1 2 1.82l.35 3.83"/></svg>
+        Smartwatch 3D OLED & Sensor Explorer
+      </h1>
+      <p>Live 60 FPS OLED Screen • Click beacons to inspect sensors & biometrics</p>
+    </div>
+
+    <div class="controls-toolbar">
+      <a href="sensor_clinical_guide.html" class="btn" style="text-decoration: none; color: var(--accent); border-color: var(--accent);">📚 Clinical Guide</a>
+      <button class="btn theme-btn" id="btn-watchface">🎨 Change OLED Face</button>
+      <button class="btn active" id="btn-front">Front Display</button>
+      <button class="btn" id="btn-back">Rear Sensors</button>
+      <button class="btn" id="btn-crown">ECG Crown</button>
+      <button class="btn" id="btn-orbit">Orbit View</button>
+      <button class="btn" id="btn-xray">X-Ray Mode</button>
+      <button class="btn" id="btn-rotate">Auto-Rotate: OFF</button>
+    </div>
+  </header>
+
+  <!-- Side Sensor Detail Drawer -->
+  <div id="detail-panel">
+    <div class="panel-header">
+      <div>
+        <span id="panel-badge" class="panel-tag">OLED Retina Display</span>
+        <h2 id="panel-title" class="panel-title">Curved LTPO OLED Display</h2>
+      </div>
+      <button id="panel-close" class="close-btn">&times;</button>
+    </div>
+
+    <div class="panel-body">
+      <div class="section-title def">Function & Principle</div>
+      <p id="panel-def">High-contrast 1000-nit LTPO OLED display with self-illuminating pixels, true pitch blacks (infinite contrast), and 60Hz-to-1Hz adaptive refresh rates for Always-On timekeeping.</p>
+
+      <div class="section-title specs">Hardware Specifications</div>
+      <table class="specs-table">
+        <tbody id="panel-specs">
+          <tr><td>Panel Type</td><td>Curved LTPO AMOLED</td></tr>
+          <tr><td>Resolution</td><td>410 × 502 px (326 ppi)</td></tr>
+          <tr><td>Peak Brightness</td><td>1,000+ nits with AOD</td></tr>
+          <tr><td>Glass Cover</td><td>Sapphire Crystal Lens</td></tr>
+        </tbody>
+      </table>
+
+      <div class="section-title clinical">Doctor's Note & Clinical Usage</div>
+      <div class="clinical-box">
+        <p id="panel-clinical">Acts as the immediate human-in-the-loop biofeedback dashboard, delivering instantaneous high-priority arrhythmia alerts, Fall SOS prompts, and guided resonant breathing cues.</p>
+      </div>
+
+      <div class="waveform-container">
+        <div class="waveform-title">
+          <span>Live Telemetry Stream</span>
+          <span id="waveform-rate" style="color: var(--accent);">Live Signal</span>
+        </div>
+        <canvas id="panel-waveform"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div id="help-hint">
+    <span>💡 Drag to rotate 360° • Scroll to zoom • Click buttons to change OLED faces</span>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. SMARTWATCH SENSOR DATA DEFINITIONS
+       ========================================================================= */
+    const sensorData = [
+      {
+        id: 'display',
+        name: 'Curved OLED Screen & Time',
+        tag: 'LTPO OLED & Ambient Light',
+        def: 'Self-emissive organic light-emitting diodes produce pure pitch blacks and ultra-vibrant colors. Features an integrated under-display ambient photodiode for real-time automatic brightness adaptation.',
+        specs: [
+          ['Panel Tech', 'Curved LTPO AMOLED (Self-Emissive)'],
+          ['Resolution', '410 × 502 pixels (326 ppi)'],
+          ['Peak Luminance', '1,000+ nits Peak HDR'],
+          ['Refresh Rate', '1Hz (Always-On) to 60Hz Adaptive']
+        ],
+        clinical: 'High-contrast OLED visibility in direct sunlight is vital for emergency medical SOS prompts, tachycardia warnings, and step/calorie telemetry biofeedback.',
+        pos: { x: 0, y: 0.35, z: 0 },
+        camera: { x: 0, y: 3.8, z: 0.4 },
+        waveformType: 'ui'
+      },
+      {
+        id: 'ppg',
+        name: 'PPG Optical Heart Rate',
+        tag: 'Photoplethysmography',
+        def: 'Dual green LEDs pulse light through the epidermis into capillary beds. Photodiodes capture the expansion and contraction of arterial blood volume to compute instant pulse rates.',
+        specs: [
+          ['Light Emitters', 'Dual Green LEDs (525 nm)'],
+          ['Photodetectors', 'High-sensitivity Silicon Diodes'],
+          ['Sample Rate', '25 Hz - 100 Hz'],
+          ['Primary Uses', 'Resting Heart Rate, HRV, Sleep Staging']
+        ],
+        clinical: 'Prone to motion artifacts during vigorous arm movement. Cold vasoconstriction or loose straps can degrade Signal-to-Noise Ratio (SNR).',
+        pos: { x: 0, y: -0.32, z: 0 },
+        camera: { x: 0, y: -4.2, z: 0.1 },
+        waveformType: 'ppg'
+      },
+      {
+        id: 'ecg',
+        name: 'Digital Crown ECG Electrode',
+        tag: 'Cardiac Electrophysiology',
+        def: 'Contains a precision titanium electrode paired with the back chassis. Touching the crown with the opposite index finger creates a closed electrical circuit capturing Lead I cardiac vectors.',
+        specs: [
+          ['Configuration', 'Single-Lead (Bipolar Lead I)'],
+          ['Bandwidth', '0.05 Hz - 40 Hz'],
+          ['Clinical Clearance', 'FDA Class II for AFib Screening'],
+          ['Recording Time', '30 Seconds Standard']
+        ],
+        clinical: 'Only measures a single 1-dimensional electrical vector. It CANNOT diagnose active ischemic heart attacks, ST elevation, or right ventricular strain.',
+        pos: { x: 1.45, y: 0.4, z: 0 },
+        camera: { x: 3.5, y: 0.8, z: 1.8 },
+        waveformType: 'ecg'
+      },
+      {
+        id: 'spo2',
+        name: 'SpO2 Pulse Oximeter Array',
+        tag: 'Spectrophotometry',
+        def: 'Red (660nm) and Infrared (940nm) LEDs measure light absorption ratios between oxygenated hemoglobin (HbO2) and deoxygenated hemoglobin (Hb) in peripheral tissue.',
+        specs: [
+          ['Wavelengths', '660 nm (Red) & 940 nm (Infrared)'],
+          ['Accuracy', '±2% in 70%-100% SaO2 Range'],
+          ['Operational Mode', 'Reflective Wrist Photometry'],
+          ['Key Metrics', 'Blood Oxygen %, Nocturnal Desaturations']
+        ],
+        clinical: 'Unlike fingertip transmissive hospital pulse oximeters, wrist reflective measurement must penetrate thicker skin layers, leading to occasional false low-oxygen readings during sleep posture compression.',
+        pos: { x: 0.45, y: -0.32, z: 0.45 },
+        camera: { x: 1.2, y: -3.8, z: 1.5 },
+        waveformType: 'spo2'
+      },
+      {
+        id: 'imu',
+        name: '6-Axis IMU (Motion Engine)',
+        tag: 'Biomechanics & Fall Detection',
+        def: 'Combines a 3-axis MEMS accelerometer and 3-axis gyroscope to track acceleration vectors up to ±32g. Powers step cadences, wrist-raise activation, and impact fall dynamics.',
+        specs: [
+          ['Sensors', '3-Axis Accel + 3-Axis Gyro'],
+          ['Impact Threshold', 'Up to 32g High-G Impact Sense'],
+          ['Sampling Speed', 'Continuous 100Hz Sensor Fusion'],
+          ['Algorithms', 'Dead Reckoning, Fall Detection, Gesture']
+        ],
+        clinical: 'Fall detection algorithms rely on sudden impact deceleration followed by 60 seconds of immobility. Everyday shocks (e.g. applause or table slaps) are algorithmically filtered.',
+        pos: { x: -0.7, y: 0, z: -0.6 },
+        camera: { x: -3.0, y: 1.5, z: -2.5 },
+        waveformType: 'imu'
+      },
+      {
+        id: 'temp',
+        name: 'Skin Temperature Sensor',
+        tag: 'Thermoregulation',
+        def: 'Dual high-precision thermistors measuring skin surface temperature at 5-second intervals during sleep, coupled with ambient temperature compensation algorithms.',
+        specs: [
+          ['Precision', '±0.05°C Baseline Delta'],
+          ['Location', 'Back Ceramic Dome Contact Array'],
+          ['Primary Use', 'Menstrual Cycle Tracking, Fever Detection'],
+          ['Data Window', 'Nightly Sleep Baseline Comparison']
+        ],
+        clinical: 'Wrist skin temperature is heavily influenced by room temperature and blankets. It tracks personal baseline trends rather than diagnostic core body temperature.',
+        pos: { x: -0.45, y: -0.32, z: -0.45 },
+        camera: { x: -1.5, y: -3.8, z: -1.2 },
+        waveformType: 'temp'
+      }
+    ];
+
+    /* =========================================================================
+       2. THREE.JS SCENE, CAMERA & LIGHTING SETUP
+       ========================================================================= */
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070a12);
+    scene.fog = new THREE.FogExp2(0x070a12, 0.04);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 3.8, 0.4); // Focused squarely on the front OLED face initially
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.25;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 1.8;
+    controls.maxDistance = 8.5;
+    controls.autoRotate = false;
+    controls.autoRotateSpeed = 1.2;
+
+    // Lighting Array
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.DirectionalLight(0x38bdf8, 2.2);
+    keyLight.position.set(5, 8, 5);
+    keyLight.castShadow = true;
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0x818cf8, 1.3);
+    fillLight.position.set(-5, -4, -5);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.PointLight(0x38bdf8, 2.5, 10);
+    rimLight.position.set(0, 2, 2);
+    scene.add(rimLight);
+
+    /* =========================================================================
+       3. ULTRA-VIVID DYNAMIC OLED CANVAS TEXTURE (60 FPS)
+       ========================================================================= */
+    const watchFaceCanvas = document.createElement('canvas');
+    watchFaceCanvas.width = 1024;
+    watchFaceCanvas.height = 1024;
+    const wfCtx = watchFaceCanvas.getContext('2d');
+    const watchFaceTexture = new THREE.CanvasTexture(watchFaceCanvas);
+    watchFaceTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+    let watchFaceTheme = 0; // 0 = Cyber Neon, 1 = Fitness Pro, 2 = Minimalist Glow
+    const totalThemes = 3;
+
+    function renderOLEDWatchFace(timeMs) {
+      const now = new Date();
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const seconds = String(now.getSeconds()).padStart(2, '0');
+      const millis = now.getMilliseconds();
+      const smoothSec = now.getSeconds() + millis / 1000;
+
+      const days = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+      const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+      const dateStr = `${days[now.getDay()]}, ${months[now.getMonth()]} ${now.getDate()}`;
+
+      // True OLED Pitch Black Background
+      wfCtx.fillStyle = '#000000';
+      wfCtx.fillRect(0, 0, 1024, 1024);
+
+      if (watchFaceTheme === 0) {
+        // --- THEME 0: CYBER NEON DIGITAL WITH LIVE GAUGES ---
+        // Curved OLED Bezel Gradient Glow
+        const bezelGrad = wfCtx.createLinearGradient(0, 0, 1024, 1024);
+        bezelGrad.addColorStop(0, 'rgba(56, 189, 248, 0.45)');
+        bezelGrad.addColorStop(0.5, 'rgba(168, 85, 247, 0.2)');
+        bezelGrad.addColorStop(1, 'rgba(244, 63, 94, 0.45)');
+        wfCtx.lineWidth = 14;
+        wfCtx.strokeStyle = bezelGrad;
+        wfCtx.strokeRect(30, 30, 964, 964);
+
+        // Smooth Ticking Outer Seconds Arc
+        wfCtx.beginPath();
+        wfCtx.arc(512, 512, 470, -Math.PI / 2, -Math.PI / 2 + (smoothSec / 60) * Math.PI * 2);
+        wfCtx.strokeStyle = '#06b6d4';
+        wfCtx.lineWidth = 10;
+        wfCtx.lineCap = 'round';
+        wfCtx.stroke();
+
+        // Date Display
+        wfCtx.fillStyle = '#94a3b8';
+        wfCtx.font = '700 42px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto';
+        wfCtx.textAlign = 'center';
+        wfCtx.fillText(dateStr.toUpperCase(), 512, 230);
+
+        // Massive Crisp OLED Digital Time
+        wfCtx.shadowColor = 'rgba(56, 189, 248, 0.8)';
+        wfCtx.shadowBlur = 25;
+        wfCtx.fillStyle = '#ffffff';
+        wfCtx.font = '900 190px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto';
+        wfCtx.fillText(`${hours}:${minutes}`, 470, 420);
+        wfCtx.shadowBlur = 0;
+
+        // Seconds Pill
+        wfCtx.fillStyle = '#38bdf8';
+        wfCtx.font = '800 68px -apple-system, sans-serif';
+        wfCtx.fillText(`:${seconds}`, 820, 360);
+
+        // Animated Activity Rings / Telemetry
+        const heartPulse = (Math.sin(timeMs * 0.008) + 1) * 0.5;
+
+        // Widget 1: Heart Rate (Red/Pink)
+        wfCtx.save();
+        wfCtx.translate(290, 670);
+        wfCtx.beginPath();
+        wfCtx.arc(0, 0, 110, 0, Math.PI * 2);
+        wfCtx.fillStyle = 'rgba(244, 63, 94, 0.12)';
+        wfCtx.fill();
+        wfCtx.strokeStyle = '#f43f5e';
+        wfCtx.lineWidth = 8;
+        wfCtx.stroke();
+
+        wfCtx.fillStyle = '#f43f5e';
+        wfCtx.font = `${40 + heartPulse * 6}px sans-serif`;
+        wfCtx.fillText('♥', 0, -25);
+
+        wfCtx.fillStyle = '#ffffff';
+        wfCtx.font = '800 48px -apple-system, sans-serif';
+        wfCtx.fillText(`${Math.round(74 + heartPulse * 4)}`, 0, 35);
+        wfCtx.fillStyle = '#fda4af';
+        wfCtx.font = '700 22px -apple-system, sans-serif';
+        wfCtx.fillText('BPM', 0, 70);
+        wfCtx.restore();
+
+        // Widget 2: Step Counter (Emerald Green)
+        wfCtx.save();
+        wfCtx.translate(734, 670);
+        wfCtx.beginPath();
+        wfCtx.arc(0, 0, 110, 0, Math.PI * 2);
+        wfCtx.fillStyle = 'rgba(16, 185, 129, 0.12)';
+        wfCtx.fill();
+        wfCtx.strokeStyle = '#10b981';
+        wfCtx.lineWidth = 8;
+        wfCtx.stroke();
+
+        wfCtx.fillStyle = '#10b981';
+        wfCtx.font = '34px sans-serif';
+        wfCtx.fillText('⚡', 0, -25);
+
+        wfCtx.fillStyle = '#ffffff';
+        wfCtx.font = '800 44px -apple-system, sans-serif';
+        wfCtx.fillText('8,420', 0, 35);
+        wfCtx.fillStyle = '#6ee7b7';
+        wfCtx.font = '700 22px -apple-system, sans-serif';
+        wfCtx.fillText('STEPS', 0, 70);
+        wfCtx.restore();
+
+        // Bottom Battery & SpO2 Status Bar
+        wfCtx.fillStyle = '#1e293b';
+        wfCtx.beginPath();
+        wfCtx.rect(260, 860, 504, 28);
+        wfCtx.fill();
+
+        wfCtx.fillStyle = '#38bdf8';
+        wfCtx.beginPath();
+        wfCtx.rect(260, 860, 420, 28);
+        wfCtx.fill();
+
+        wfCtx.fillStyle = '#f8fafc';
+        wfCtx.font = '700 24px -apple-system, sans-serif';
+        wfCtx.fillText('🔋 86%  •  SpO2 99%  •  26°C', 512, 935);
+
+      } else if (watchFaceTheme === 1) {
+        // --- THEME 1: TRIPLE ACTIVITY RINGS (FITNESS PRO) ---
+        const rings = [
+          { color: '#fa114f', bg: 'rgba(250, 17, 79, 0.2)', val: 0.78, r: 180 },
+          { color: '#a1ff00', bg: 'rgba(161, 255, 0, 0.2)', val: 0.92, r: 140 },
+          { color: '#00e5ff', bg: 'rgba(0, 229, 255, 0.2)', val: 0.65, r: 100 }
+        ];
+
+        rings.forEach(ring => {
+          wfCtx.beginPath();
+          wfCtx.arc(512, 580, ring.r, 0, Math.PI * 2);
+          wfCtx.strokeStyle = ring.bg;
+          wfCtx.lineWidth = 32;
+          wfCtx.stroke();
+
+          wfCtx.beginPath();
+          wfCtx.arc(512, 580, ring.r, -Math.PI / 2, -Math.PI / 2 + ring.val * Math.PI * 2);
+          wfCtx.strokeStyle = ring.color;
+          wfCtx.lineWidth = 32;
+          wfCtx.lineCap = 'round';
+          wfCtx.stroke();
+        });
+
+        wfCtx.fillStyle = '#ffffff';
+        wfCtx.font = '900 130px -apple-system, sans-serif';
+        wfCtx.textAlign = 'center';
+        wfCtx.fillText(`${hours}:${minutes}`, 512, 230);
+
+        wfCtx.fillStyle = '#fa114f';
+        wfCtx.font = '700 36px -apple-system, sans-serif';
+        wfCtx.fillText(`${dateStr} • 680 CAL`, 512, 310);
+
+        wfCtx.fillStyle = '#ffffff';
+        wfCtx.font = '800 48px -apple-system, sans-serif';
+        wfCtx.fillText('FITNESS', 512, 570);
+        wfCtx.fillStyle = '#a1ff00';
+        wfCtx.font = '700 32px -apple-system, sans-serif';
+        wfCtx.fillText('42 MIN', 512, 620);
+
+      } else {
+        // --- THEME 2: MINIMALIST CHRONO OLED ---
+        wfCtx.translate(512, 512);
+        for (let i = 0; i < 60; i++) {
+          wfCtx.beginPath();
+          const isMajor = i % 5 === 0;
+          wfCtx.strokeStyle = isMajor ? '#38bdf8' : '#334155';
+          wfCtx.lineWidth = isMajor ? 6 : 3;
+          wfCtx.moveTo(0, -440);
+          wfCtx.lineTo(0, isMajor ? -400 : -420);
+          wfCtx.stroke();
+          wfCtx.rotate((Math.PI * 2) / 60);
+        }
+
+        wfCtx.fillStyle = '#ffffff';
+        wfCtx.font = '900 160px -apple-system, sans-serif';
+        wfCtx.textAlign = 'center';
+        wfCtx.fillText(`${hours}:${minutes}`, 0, -40);
+
+        wfCtx.fillStyle = '#38bdf8';
+        wfCtx.font = '700 38px -apple-system, sans-serif';
+        wfCtx.fillText(dateStr.toUpperCase(), 0, 60);
+
+        const secAngle = (smoothSec / 60) * Math.PI * 2;
+        wfCtx.save();
+        wfCtx.rotate(secAngle);
+        wfCtx.beginPath();
+        wfCtx.strokeStyle = '#f43f5e';
+        wfCtx.lineWidth = 5;
+        wfCtx.moveTo(0, 40);
+        wfCtx.lineTo(0, -380);
+        wfCtx.stroke();
+        wfCtx.beginPath();
+        wfCtx.arc(0, 0, 12, 0, Math.PI * 2);
+        wfCtx.fillStyle = '#f43f5e';
+        wfCtx.fill();
+        wfCtx.restore();
+
+        wfCtx.translate(-512, -512);
+      }
+
+      watchFaceTexture.needsUpdate = true;
+    }
+
+    /* =========================================================================
+       4. PROCEDURAL 3D SMARTWATCH MODEL CREATION
+       ========================================================================= */
+    const watchGroup = new THREE.Group();
+    scene.add(watchGroup);
+
+    // Shared Materials
+    const titaniumMat = new THREE.MeshStandardMaterial({
+      color: 0x1e293b,
+      metalness: 0.9,
+      roughness: 0.28,
+      name: 'titanium'
+    });
+
+    const polishedMetalMat = new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0,
+      metalness: 0.98,
+      roughness: 0.12,
+      name: 'polished'
+    });
+
+    const ceramicBackMat = new THREE.MeshStandardMaterial({
+      color: 0x090d16,
+      metalness: 0.4,
+      roughness: 0.15,
+      name: 'ceramic'
+    });
+
+    const strapMat = new THREE.MeshStandardMaterial({
+      color: 0x0f172a,
+      metalness: 0.05,
+      roughness: 0.85,
+      name: 'strap'
+    });
+
+    // 4.1 Smartwatch Main Chassis (Squircle Rounded Box)
+    function createRoundedBoxGeometry(width, height, depth, radius, smoothness) {
+      const shape = new THREE.Shape();
+      const eps = 0.00001;
+      const r = radius - eps;
+      shape.absarc(eps, eps, eps, -Math.PI / 2, -Math.PI, true);
+      shape.absarc(eps, height - r * 2, eps, Math.PI, Math.PI / 2, true);
+      shape.absarc(width - r * 2, height - r * 2, eps, Math.PI / 2, 0, true);
+      shape.absarc(width - r * 2, eps, eps, 0, -Math.PI / 2, true);
+
+      const geometry = new THREE.ExtrudeGeometry(shape, {
+        depth: depth,
+        bevelEnabled: true,
+        bevelSegments: smoothness,
+        steps: 1,
+        bevelSize: radius,
+        bevelThickness: radius,
+        curveSegments: smoothness
+      });
+      geometry.center();
+      return geometry;
+    }
+
+    const caseGeo = createRoundedBoxGeometry(2.4, 0.4, 2.9, 0.15, 8);
+    const watchCase = new THREE.Mesh(caseGeo, titaniumMat);
+    watchCase.castShadow = true;
+    watchCase.receiveShadow = true;
+    watchGroup.add(watchCase);
+
+    // 4.2 OLED Active Screen Mesh (Vibrant Self-Illuminated Emissive Texture)
+    const screenGeo = new THREE.PlaneGeometry(2.05, 2.45);
+    const screenMat = new THREE.MeshBasicMaterial({
+      map: watchFaceTexture,
+      toneMapped: false
+    });
+    const screenMesh = new THREE.Mesh(screenGeo, screenMat);
+    screenMesh.rotation.x = -Math.PI / 2;
+    screenMesh.position.y = 0.255;
+    watchGroup.add(screenMesh);
+
+    // Beveled Protective Sapphire Glass
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      transmission: 0.95,
+      opacity: 1.0,
+      transparent: true,
+      roughness: 0.02,
+      ior: 1.54,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.02,
+      depthWrite: false
+    });
+    const glassGeo = createRoundedBoxGeometry(2.12, 0.04, 2.52, 0.08, 6);
+    const glassMesh = new THREE.Mesh(glassGeo, glassMat);
+    glassMesh.position.y = 0.28;
+    watchGroup.add(glassMesh);
+
+    // 4.3 Digital Crown with ECG Electrode Ring
+    const crownGroup = new THREE.Group();
+    crownGroup.position.set(1.22, 0.05, -0.45);
+
+    const crownBodyGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.18, 32);
+    const crownBody = new THREE.Mesh(crownBodyGeo, titaniumMat);
+    crownBody.rotation.z = Math.PI / 2;
+    crownGroup.add(crownBody);
+
+    const crownRingGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.22, 32);
+    const crownRing = new THREE.Mesh(crownRingGeo, polishedMetalMat);
+    crownRing.rotation.z = Math.PI / 2;
+    crownGroup.add(crownRing);
+    watchGroup.add(crownGroup);
+
+    // Side Flat Action Button
+    const btnGeo = createRoundedBoxGeometry(0.12, 0.1, 0.7, 0.03, 4);
+    const sideBtn = new THREE.Mesh(btnGeo, titaniumMat);
+    sideBtn.position.set(1.22, 0.05, 0.55);
+    watchGroup.add(sideBtn);
+
+    // 4.4 Rear Ceramic Dome with Optical Bio-Sensor Cluster
+    const rearDomeGeo = new THREE.CylinderGeometry(1.0, 1.08, 0.14, 48);
+    const rearDome = new THREE.Mesh(rearDomeGeo, ceramicBackMat);
+    rearDome.position.y = -0.26;
+    watchGroup.add(rearDome);
+
+    // Concentric ECG Contact Rings
+    const ecgOuterRingGeo = new THREE.RingGeometry(0.75, 0.88, 48);
+    const ecgOuterRing = new THREE.Mesh(ecgOuterRingGeo, polishedMetalMat);
+    ecgOuterRing.rotation.x = Math.PI / 2;
+    ecgOuterRing.position.y = -0.331;
+    watchGroup.add(ecgOuterRing);
+
+    // Optical Lens Cluster (Green PPG LEDs, Red/IR SpO2, and Photodetectors)
+    const sensorHubGeo = new THREE.CylinderGeometry(0.48, 0.48, 0.04, 32);
+    const sensorHub = new THREE.Mesh(sensorHubGeo, ceramicBackMat);
+    sensorHub.position.y = -0.335;
+    watchGroup.add(sensorHub);
+
+    // Green LEDs (PPG Heart Rate)
+    const greenLedMat = new THREE.MeshStandardMaterial({
+      color: 0x10b981,
+      emissive: 0x10b981,
+      emissiveIntensity: 2.5,
+      roughness: 0.1
+    });
+    const ppgLedGeo = new THREE.CircleGeometry(0.09, 16);
+
+    const greenLed1 = new THREE.Mesh(ppgLedGeo, greenLedMat);
+    greenLed1.rotation.x = Math.PI / 2;
+    greenLed1.position.set(0, -0.356, -0.22);
+    watchGroup.add(greenLed1);
+
+    const greenLed2 = new THREE.Mesh(ppgLedGeo, greenLedMat);
+    greenLed2.rotation.x = Math.PI / 2;
+    greenLed2.position.set(0, -0.356, 0.22);
+    watchGroup.add(greenLed2);
+
+    // Red & Infrared LEDs (SpO2 Oximeter)
+    const redLedMat = new THREE.MeshStandardMaterial({
+      color: 0xef4444,
+      emissive: 0xef4444,
+      emissiveIntensity: 2.0,
+      roughness: 0.1
+    });
+    const redLed = new THREE.Mesh(ppgLedGeo, redLedMat);
+    redLed.rotation.x = Math.PI / 2;
+    redLed.position.set(0.22, -0.356, 0);
+    watchGroup.add(redLed);
+
+    // Photodiode Receiver Center
+    const photodiodeMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      metalness: 0.9,
+      roughness: 0.1
+    });
+    const photodiode = new THREE.Mesh(new THREE.CircleGeometry(0.12, 16), photodiodeMat);
+    photodiode.rotation.x = Math.PI / 2;
+    photodiode.position.set(0, -0.356, 0);
+    watchGroup.add(photodiode);
+
+    // 4.5 Realistic Curved Watch Straps
+    function createStrapSegment(direction = 1) {
+      const strapGroup = new THREE.Group();
+      const points = [];
+      for (let i = 0; i <= 20; i++) {
+        const t = i / 20;
+        const z = direction * (1.4 + t * 2.8);
+        const y = -Math.pow(t, 1.8) * 1.5;
+        points.push(new THREE.Vector3(0, y, z));
+      }
+      const curve = new THREE.CatmullRomCurve3(points);
+      const extrudeShape = new THREE.Shape();
+      extrudeShape.moveTo(-0.95, -0.06);
+      extrudeShape.lineTo(0.95, -0.06);
+      extrudeShape.lineTo(0.95, 0.06);
+      extrudeShape.lineTo(-0.95, 0.06);
+      extrudeShape.closePath();
+
+      const geom = new THREE.ExtrudeGeometry(extrudeShape, {
+        extrudePath: curve,
+        steps: 30
+      });
+      const strapMesh = new THREE.Mesh(geom, strapMat);
+      strapMesh.castShadow = true;
+      strapGroup.add(strapMesh);
+      return strapGroup;
+    }
+
+    watchGroup.add(createStrapSegment(1));  // Bottom strap
+    watchGroup.add(createStrapSegment(-1)); // Top strap
+
+    // Internal IMU Chip Object (Visible in X-Ray)
+    const imuChipGeo = new THREE.BoxGeometry(0.3, 0.1, 0.3);
+    const imuChipMat = new THREE.MeshStandardMaterial({
+      color: 0x10b981,
+      emissive: 0x10b981,
+      emissiveIntensity: 0.8,
+      metalness: 0.8,
+      roughness: 0.3
+    });
+    const imuChip = new THREE.Mesh(imuChipGeo, imuChipMat);
+    imuChip.position.set(-0.5, 0, -0.4);
+    watchGroup.add(imuChip);
+
+    /* =========================================================================
+       5. 3D CALLOUT HTML BEACONS GENERATION
+       ========================================================================= */
+    const calloutLayer = document.getElementById('callout-layer');
+    const calloutElements = [];
+
+    sensorData.forEach(sensor => {
+      // 3D Anchor Object
+      const anchor = new THREE.Object3D();
+      anchor.position.set(sensor.pos.x, sensor.pos.y, sensor.pos.z);
+      watchGroup.add(anchor);
+
+      // HTML 2D Pin Element
+      const pin = document.createElement('div');
+      pin.className = 'callout-pin';
+      pin.innerHTML = `
+        <div class="pin-beacon">
+          <div class="pin-pulse"></div>
+        </div>
+        <div class="pin-label">${sensor.name}</div>
+      `;
+
+      pin.addEventListener('click', (e) => {
+        e.stopPropagation();
+        focusSensor(sensor);
+      });
+
+      calloutLayer.appendChild(pin);
+      calloutElements.push({ data: sensor, anchor: anchor, el: pin });
+    });
+
+    /* =========================================================================
+       6. INTERACTION & CAMERA FOCUS CONTROLS
+       ========================================================================= */
+    const detailPanel = document.getElementById('detail-panel');
+    const panelTitle = document.getElementById('panel-title');
+    const panelBadge = document.getElementById('panel-badge');
+    const panelDef = document.getElementById('panel-def');
+    const panelSpecs = document.getElementById('panel-specs');
+    const panelClinical = document.getElementById('panel-clinical');
+    const panelClose = document.getElementById('panel-close');
+    let activeSensor = null;
+
+    function focusSensor(sensor) {
+      activeSensor = sensor;
+      controls.autoRotate = false;
+      document.getElementById('btn-rotate').innerText = 'Auto-Rotate: OFF';
+      document.getElementById('btn-rotate').classList.remove('active');
+
+      // Fill panel info
+      panelTitle.innerText = sensor.name;
+      panelBadge.innerText = sensor.tag;
+      panelDef.innerText = sensor.def;
+      panelClinical.innerText = sensor.clinical;
+
+      panelSpecs.innerHTML = sensor.specs.map(s => `<tr><td>${s[0]}</td><td>${s[1]}</td></tr>`).join('');
+      detailPanel.classList.add('open');
+
+      // Smooth Camera Transition via TWEEN
+      new TWEEN.Tween(camera.position)
+        .to(sensor.camera, 1100)
+        .easing(TWEEN.Easing.Cubic.Out)
+        .start();
+
+      new TWEEN.Tween(controls.target)
+        .to(sensor.pos, 1100)
+        .easing(TWEEN.Easing.Cubic.Out)
+        .start();
+    }
+
+    panelClose.addEventListener('click', () => {
+      detailPanel.classList.remove('open');
+      activeSensor = null;
+    });
+
+    // Preset Camera Angles
+    function animateCameraTo(targetPos, targetLookAt = { x: 0, y: 0, z: 0 }) {
+      new TWEEN.Tween(camera.position)
+        .to(targetPos, 1000)
+        .easing(TWEEN.Easing.Cubic.Out)
+        .start();
+
+      new TWEEN.Tween(controls.target)
+        .to(targetLookAt, 1000)
+        .easing(TWEEN.Easing.Cubic.Out)
+        .start();
+    }
+
+    document.getElementById('btn-front').addEventListener('click', function() {
+      setActiveButton(this);
+      controls.autoRotate = false;
+      animateCameraTo({ x: 0, y: 3.8, z: 0.4 });
+    });
+
+    document.getElementById('btn-back').addEventListener('click', function() {
+      setActiveButton(this);
+      controls.autoRotate = false;
+      animateCameraTo({ x: 0, y: -4.8, z: 0.01 });
+    });
+
+    document.getElementById('btn-crown').addEventListener('click', function() {
+      setActiveButton(this);
+      controls.autoRotate = false;
+      animateCameraTo({ x: 4.2, y: 0.6, z: -0.6 });
+    });
+
+    document.getElementById('btn-orbit').addEventListener('click', function() {
+      setActiveButton(this);
+      animateCameraTo({ x: 0, y: 3.2, z: 5.0 });
+    });
+
+    // Toggle OLED Themes
+    document.getElementById('btn-watchface').addEventListener('click', function() {
+      watchFaceTheme = (watchFaceTheme + 1) % totalThemes;
+    });
+
+    let isXRay = false;
+    document.getElementById('btn-xray').addEventListener('click', function() {
+      isXRay = !isXRay;
+      this.classList.toggle('active', isXRay);
+      titaniumMat.wireframe = isXRay;
+      titaniumMat.opacity = isXRay ? 0.35 : 1.0;
+      titaniumMat.transparent = isXRay;
+      strapMat.opacity = isXRay ? 0.25 : 1.0;
+      strapMat.transparent = isXRay;
+    });
+
+    document.getElementById('btn-rotate').addEventListener('click', function() {
+      controls.autoRotate = !controls.autoRotate;
+      this.innerText = `Auto-Rotate: ${controls.autoRotate ? 'ON' : 'OFF'}`;
+      this.classList.toggle('active', controls.autoRotate);
+    });
+
+    function setActiveButton(btn) {
+      document.querySelectorAll('.controls-toolbar .btn').forEach(b => {
+        if (b.id !== 'btn-xray' && b.id !== 'btn-rotate' && b.id !== 'btn-watchface') b.classList.remove('active');
+      });
+      btn.classList.add('active');
+    }
+
+    /* =========================================================================
+       7. LIVE OSCILLOSCOPE DRAWING FOR PANEL
+       ========================================================================= */
+    const waveCanvas = document.getElementById('panel-waveform');
+    const waveCtx = waveCanvas.getContext('2d');
+    let waveData = new Array(80).fill(0);
+    let waveTime = 0;
+
+    function renderWaveform() {
+      waveCanvas.width = waveCanvas.clientWidth;
+      waveCanvas.height = waveCanvas.clientHeight;
+      waveTime += 0.08;
+
+      let val = 0;
+      const type = activeSensor ? activeSensor.waveformType : 'ppg';
+
+      if (type === 'ecg') {
+        const ph = (waveTime * 2.2) % (Math.PI * 2);
+        if (ph > 0 && ph < 0.3) val = Math.sin((ph / 0.3) * Math.PI) * 12;
+        else if (ph >= 0.45 && ph < 0.55) val = 60;
+        else if (ph >= 0.55 && ph < 0.65) val = -18;
+        else if (ph > 0.8 && ph < 1.3) val = Math.sin(((ph - 0.8) / 0.5) * Math.PI) * 16;
+      } else if (type === 'spo2') {
+        val = Math.sin(waveTime * 3) * 14 + Math.sin(waveTime * 6) * 5 + 30;
+      } else if (type === 'imu') {
+        val = (Math.sin(waveTime * 5) * 22) + (Math.random() * 8);
+      } else {
+        val = Math.sin(waveTime * 2.8) * 18 + Math.sin(waveTime * 5.6) * 7 + 35;
+      }
+
+      waveData.shift();
+      waveData.push(val);
+
+      waveCtx.clearRect(0, 0, waveCanvas.width, waveCanvas.height);
+      waveCtx.beginPath();
+      waveCtx.strokeStyle = type === 'ecg' ? '#38bdf8' : type === 'spo2' ? '#38bdf8' : '#f43f5e';
+      waveCtx.lineWidth = 2;
+
+      for (let i = 0; i < waveData.length; i++) {
+        const x = (i / (waveData.length - 1)) * waveCanvas.width;
+        const normalized = (waveData[i] + 25) / 100;
+        const y = waveCanvas.height - (normalized * waveCanvas.height);
+        if (i === 0) waveCtx.moveTo(x, y);
+        else waveCtx.lineTo(x, y);
+      }
+      waveCtx.stroke();
+    }
+
+    /* =========================================================================
+       8. MAIN ANIMATION & PROJECTION LOOP
+       ========================================================================= */
+    const tempV = new THREE.Vector3();
+
+    function animate(time) {
+      requestAnimationFrame(animate);
+      TWEEN.update();
+      controls.update();
+
+      // Render the OLED Watch Face at 60 FPS with live time & smooth motion
+      renderOLEDWatchFace(time);
+
+      // Pulsate PPG LED emissive glow
+      const pulseFactor = (Math.sin(time * 0.006) + 1) * 0.5;
+      greenLedMat.emissiveIntensity = 1.2 + pulseFactor * 2.0;
+      redLedMat.emissiveIntensity = 0.8 + pulseFactor * 1.5;
+
+      // Project 3D Anchors to 2D Screen Overlay Pins
+      calloutElements.forEach(item => {
+        item.anchor.getWorldPosition(tempV);
+        tempV.project(camera);
+
+        const isBehind = tempV.z > 1;
+        const x = (tempV.x * 0.5 + 0.5) * window.innerWidth;
+        const y = (-(tempV.y * 0.5) + 0.5) * window.innerHeight;
+
+        if (isBehind) {
+          item.el.style.opacity = '0';
+          item.el.style.pointerEvents = 'none';
+        } else {
+          item.el.style.opacity = '1';
+          item.el.style.pointerEvents = 'auto';
+          item.el.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px)`;
+        }
+      });
+
+      if (detailPanel.classList.contains('open')) {
+        renderWaveform();
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    animate(0);
+
+    // Responsive Resize Listener
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smartwatch Sensors: Medical Definitions & Why Doctors Don't Trust Them</title>
+  
+  <!-- Robust Modern Google Fonts: Space Grotesk & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;900&family=Space+Grotesk:wght@700;800;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #000000;
+      --card-bg: #08080c;
+      --card-inner: #0f1016;
+      --card-border: #1e2230;
+      --card-border-hover: #38bdf8;
+      
+      --accent: #00e5ff;
+      --accent-glow: rgba(0, 229, 255, 0.35);
+      
+      --red: #ff2d55;
+      --red-bg: rgba(255, 45, 85, 0.14);
+      --red-border: rgba(255, 45, 85, 0.45);
+      
+      --green: #00e676;
+      --green-bg: rgba(0, 230, 118, 0.12);
+      --green-border: rgba(0, 230, 118, 0.4);
+      
+      --amber: #ffab00;
+      --amber-bg: rgba(255, 171, 0, 0.12);
+      
+      --text: #ffffff;
+      --text-body: #e2e8f0;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-weight: 500;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 0 0 100px 0;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    h1, h2, h3, .heading-font {
+      font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+      letter-spacing: -0.03em;
+    }
+
+    /* Sticky Navigation Bar */
+    nav {
+      position: sticky;
+      top: 0;
+      background: rgba(0, 0, 0, 0.95);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid #1a1e2b;
+      padding: 18px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 100;
+    }
+
+    .nav-brand {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      letter-spacing: -0.01em;
+      text-transform: uppercase;
+    }
+
+    .nav-btn {
+      background: #0d111a;
+      border: 1px solid var(--accent);
+      color: #fff;
+      padding: 9px 18px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+      box-shadow: 0 0 15px rgba(0, 229, 255, 0.15);
+    }
+    .nav-btn:hover {
+      background: var(--accent);
+      color: #000;
+      box-shadow: 0 0 25px var(--accent-glow);
+      transform: translateY(-1px);
+    }
+
+    /* Container */
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Hero Section */
+    .hero {
+      text-align: center;
+      padding: 70px 0 35px 0;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--red);
+      background: var(--red-bg);
+      border: 1px solid var(--red-border);
+      padding: 6px 18px;
+      border-radius: 30px;
+      margin-bottom: 20px;
+      box-shadow: 0 0 20px rgba(255, 45, 85, 0.2);
+    }
+
+    .hero h1 {
+      font-size: 3.2rem;
+      font-weight: 900;
+      line-height: 1.1;
+      margin-bottom: 18px;
+      color: #ffffff;
+      text-shadow: 0 0 35px rgba(255, 255, 255, 0.15);
+    }
+    .hero h1 span {
+      background: linear-gradient(135deg, #00e5ff 0%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      font-size: 1.12rem;
+      font-weight: 600;
+      color: var(--muted);
+      max-width: 820px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    /* Robust Medical Verdict Callout */
+    .verdict-banner {
+      background: #080a10;
+      border: 2px solid #1e293b;
+      border-radius: 18px;
+      padding: 28px 32px;
+      margin: 30px 0 50px 0;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.9), 0 0 20px rgba(0, 229, 255, 0.1);
+      position: relative;
+    }
+    .verdict-banner h2 {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--accent);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-transform: uppercase;
+      letter-spacing: -0.01em;
+    }
+    .verdict-banner p {
+      font-size: 0.98rem;
+      font-weight: 500;
+      color: #cbd5e1;
+      line-height: 1.7;
+    }
+    .verdict-banner p strong {
+      color: #ffffff;
+      font-weight: 800;
+    }
+
+    /* Category Filter Tabs */
+    .filter-bar {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 40px;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      background: #0a0c14;
+      border: 1px solid #222736;
+      color: var(--muted);
+      padding: 10px 22px;
+      border-radius: 30px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .filter-btn:hover {
+      color: #ffffff;
+      border-color: var(--accent);
+      background: #101422;
+      transform: translateY(-1px);
+    }
+    .filter-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #000000;
+      box-shadow: 0 0 25px var(--accent-glow);
+    }
+
+    /* Sensor Deep-Dive Grid */
+    .sensor-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 32px;
+    }
+
+    .sensor-card {
+      background: var(--card-bg);
+      border: 2px solid var(--card-border);
+      border-radius: 18px;
+      padding: 32px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9);
+      transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .sensor-card:hover {
+      border-color: var(--card-border-hover);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.95), 0 0 30px rgba(0, 229, 255, 0.15);
+      transform: translateY(-2px);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 1px solid #1a1e2b;
+      padding-bottom: 18px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .card-title-group h3 {
+      font-size: 1.55rem;
+      font-weight: 900;
+      color: #ffffff;
+      letter-spacing: -0.02em;
+    }
+    .card-sub {
+      font-size: 0.85rem;
+      color: var(--accent);
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-top: 4px;
+    }
+
+    .badges {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .badge.screening { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+    .badge.caution { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(255, 171, 0, 0.45); }
+    .badge.nondiagnostic { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+
+    /* Section Labels */
+    .section-label {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-label.def { color: var(--accent); }
+    .section-label.why-not { color: var(--red); }
+    .section-label.gold { color: var(--green); }
+
+    .def-content {
+      font-size: 0.98rem;
+      font-weight: 500;
+      color: var(--text-body);
+      margin-bottom: 24px;
+      line-height: 1.65;
+    }
+    .def-content strong {
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    /* Red "Why Doctors Don't Trust It" Box */
+    .clinical-box {
+      background: #110508;
+      border: 1px solid var(--red-border);
+      border-left: 6px solid var(--red);
+      border-radius: 0 12px 12px 0;
+      padding: 20px 24px;
+      margin-bottom: 24px;
+      box-shadow: inset 0 0 25px rgba(255, 45, 85, 0.06);
+    }
+    .clinical-box ul {
+      list-style-type: none;
+      padding: 0;
+      margin-top: 10px;
+    }
+    .clinical-box li {
+      position: relative;
+      padding-left: 26px;
+      margin-bottom: 12px;
+      font-size: 0.94rem;
+      font-weight: 500;
+      color: #ffd2dc;
+      line-height: 1.6;
+    }
+    .clinical-box li:last-child {
+      margin-bottom: 0;
+    }
+    .clinical-box li::before {
+      content: '✕';
+      position: absolute;
+      left: 0;
+      color: var(--red);
+      font-weight: 900;
+      font-size: 0.95rem;
+    }
+    .clinical-box li strong {
+      color: #ffffff;
+      font-weight: 800;
+    }
+
+    /* Hospital Gold Standard Comparison */
+    .vs-box {
+      background: #041009;
+      border: 1px solid var(--green-border);
+      border-left: 6px solid var(--green);
+      border-radius: 0 12px 12px 0;
+      padding: 16px 22px;
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: #d1fae5;
+      line-height: 1.55;
+    }
+    .vs-box strong { color: #ffffff; font-weight: 800; }
+
+    /* Summary Comparison Table */
+    .table-section {
+      margin-top: 80px;
+    }
+    .table-section h2 {
+      font-size: 2.1rem;
+      font-weight: 900;
+      color: #ffffff;
+      margin-bottom: 8px;
+      text-align: center;
+      letter-spacing: -0.02em;
+    }
+    .table-section p {
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .table-container {
+      overflow-x: auto;
+      border: 2px solid var(--card-border);
+      border-radius: 16px;
+      background: var(--card-bg);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.95);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      text-align: left;
+    }
+    th {
+      background: #0d111a;
+      color: var(--accent);
+      padding: 18px 20px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 800;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      border-bottom: 2px solid #1e293b;
+    }
+    td {
+      padding: 18px 20px;
+      border-bottom: 1px solid #151926;
+      color: var(--text-body);
+      font-weight: 500;
+    }
+    tr:last-child td {
+      border-bottom: none;
+    }
+    tr:hover td {
+      background: #0f1320;
+    }
+    td strong {
+      color: #ffffff;
+      font-weight: 800;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      margin-top: 80px;
+      padding-top: 40px;
+      border-top: 1px solid #1a1e2b;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <nav>
+    <a href="smartwatch_3d.html" class="nav-brand">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="7"/><polyline points="12 9 12 12 13.5 13.5"/><path d="M16.51 17.35l-.35 3.83a2 2 0 0 1-2 1.82H9.83a2 2 0 0 1-2-1.82l-.35-3.83m.01-10.7l.35-3.83A2 2 0 0 1 9.83 1h4.35a2 2 0 0 1 2 1.82l.35 3.83"/></svg>
+      Smartwatch Clinical Guide
+    </a>
+    <div>
+      <a href="smartwatch_3d.html" class="nav-btn">🎮 3D Watch Explorer</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    
+    <!-- Hero Banner -->
+    <section class="hero">
+      <div class="hero-badge">Clinical Accuracy vs. Consumer Wearables</div>
+      <h1>Why Doctors Don't Trust <span>Smartwatch Sensors</span></h1>
+      <p>A rigorous technical & medical analysis dissecting what wrist biometrics actually measure, their physiological blindspots, and why emergency physicians treat them with caution.</p>
+    </section>
+
+    <!-- The Medical Consensus Banner -->
+    <div class="verdict-banner">
+      <h2>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        The Medical Verdict: Screening vs. Diagnostic Hospital Testing
+      </h2>
+      <p>
+        Smartwatches are <strong>valuable long-term lifestyle and screening tools</strong> capable of spotting asymptomatic <em>paroxysmal Atrial Fibrillation (AFib)</em> or fitness patterns over time. 
+        However, consumer wrist sensors prioritize compact size and all-day battery life over clinical signal fidelity. 
+        <strong>Doctors cannot use smartwatches to rule out acute medical emergencies</strong> (such as active heart attacks or severe hypoxia) because wrist sensors suffer from motion artifacts, single-angle electrical vectors, and optical reflection noise.
+      </p>
+    </div>
+
+    <!-- Category Filters -->
+    <div class="filter-bar">
+      <button class="filter-btn active" data-filter="all">All Sensors (6)</button>
+      <button class="filter-btn" data-filter="cardio">Cardiovascular (PPG & ECG)</button>
+      <button class="filter-btn" data-filter="respiratory">Oxygen (SpO2)</button>
+      <button class="filter-btn" data-filter="metabolic">Metabolic & Temp (BIA / Thermistor)</button>
+      <button class="filter-btn" data-filter="motion">Motion & Fall (6-Axis IMU)</button>
+    </div>
+
+    <!-- Sensor Deep-Dive List -->
+    <div class="sensor-grid">
+
+      <!-- 1. Optical PPG Sensor -->
+      <article class="sensor-card" data-category="cardio">
+        <div class="card-top">
+          <div class="card-title-group">
+            <h3>1. Optical PPG Sensor (Photoplethysmography)</h3>
+            <div class="card-sub">Continuous Heart Rate, HRV & Stress Scoring</div>
+          </div>
+          <div class="badges">
+            <span class="badge caution">⭐⭐ Trend Screening Only</span>
+            <span class="badge nondiagnostic">Not Diagnostic</span>
+          </div>
+        </div>
+
+        <div class="section-label def">📖 Medical & Physical Definition</div>
+        <p class="def-content">
+          <strong>Photoplethysmography (PPG)</strong> uses dual green LEDs (wavelength ~525 nm) pulsing hundreds of times per second into the capillary beds beneath the epidermis. A photodiode detector measures the fluctuating amount of light reflected back: because blood absorbs green light, each arterial blood surge (cardiac pulse) creates a dip in reflected light, enabling algorithms to calculate Heart Rate and Heart Rate Variability (HRV).
+        </p>
+
+        <div class="section-label why-not">⚠️ Why Doctors Don't Trust It</div>
+        <div class="clinical-box">
+          <ul>
+            <li><strong>Mechanical Motion Artifacts:</strong> Typing, jogging, shivering, or holding a vibrating car steering wheel shifts the sensor relative to the skin, causing algorithms to generate false tachycardia (>150 BPM) or false bradycardia spikes.</li>
+            <li><strong>Peripheral Vasoconstriction:</strong> Cold temperatures, stress, or dehydration constrict peripheral wrist arterioles, reducing local blood volume to the point where the sensor drops beats entirely.</li>
+            <li><strong>Optical Scattering & Fit:</strong> Melanin pigmentation, dark wrist tattoos, dense hair, and loose wristband fitting scatter green light, degrading the Signal-to-Noise Ratio (SNR).</li>
+            <li><strong>Mechanical Pulse $\neq$ Electrical Heartbeat:</strong> PPG measures peripheral blood surges, not electrical contraction. In arrhythmias like Premature Ventricular Contractions (PVCs), the pulse wave may not reach the wrist, causing the watch to undercount the actual ventricular heart rate by 50%.</li>
+          </ul>
+        </div>
+
+        <div class="vs-box">
+          <strong>Hospital Standard:</strong> Continuous 3-Lead to 5-Lead Telemetry ECG capturing electrical P-Q-R-S-T waves directly from the chest wall with conductive gel electrodes.
+        </div>
+      </article>
+
+      <!-- 2. Single-Lead ECG Crown -->
+      <article class="sensor-card" data-category="cardio">
+        <div class="card-top">
+          <div class="card-title-group">
+            <h3>2. Digital Crown Single-Lead ECG</h3>
+            <div class="card-sub">Atrial Fibrillation (AFib) Rhythm Screening</div>
+          </div>
+          <div class="badges">
+            <span class="badge screening">⭐⭐⭐ FDA Class II Cleared</span>
+            <span class="badge nondiagnostic">Single-Lead Only</span>
+          </div>
+        </div>
+
+        <div class="section-label def">📖 Medical & Physical Definition</div>
+        <p class="def-content">
+          A bipolar <strong>Lead-I Electrocardiogram</strong> captured when the user touches the conductive titanium or stainless steel digital crown with the index finger of their opposite hand. This completes an electrical circuit through both arms and across the chest, recording the micro-voltage electrical potentials of the heart's depolarization and repolarization cycle over 30 seconds.
+        </p>
+
+        <div class="section-label why-not">⚠️ Why Doctors Don't Trust It</div>
+        <div class="clinical-box">
+          <ul>
+            <li><strong>Only 1 Plane vs. 12 Hospital Leads:</strong> A hospital ECG uses 10 electrodes to view the heart's electrical vector from 12 distinct angles (Leads I, II, III, aVR, aVL, aVF, V1–V6). The watch only measures <strong>Lead I (lateral view)</strong>.</li>
+            <li><strong>Completely Blind to Active Heart Attacks (STEMI / Ischemia):</strong> Smartwatches cannot detect anterior, inferior, or posterior myocardial infarctions, ST-segment elevation, or ischemia because diagnosing heart attacks requires the precordial chest leads (V1–V6).</li>
+            <li><strong>Somatic Muscle Tremor (EMG Noise):</strong> Even slight finger twitching or deep breathing introduces baseline wandering and electrical noise that algorithms frequently flag as "Inconclusive" or misdiagnose as Atrial Fibrillation.</li>
+          </ul>
+        </div>
+
+        <div class="vs-box">
+          <strong>Hospital Standard:</strong> 12-Lead Diagnostic ECG measuring full 3D cardiac electrical vectors, QT intervals, bundle branch blocks, and acute ischemic changes.
+        </div>
+      </article>
+
+      <!-- 3. SpO2 Pulse Oximeter -->
+      <article class="sensor-card" data-category="respiratory">
+        <div class="card-top">
+          <div class="card-title-group">
+            <h3>3. SpO2 Pulse Oximeter Array</h3>
+            <div class="card-sub">Blood Oxygen Saturation (%) & Sleep Apnea Tracking</div>
+          </div>
+          <div class="badges">
+            <span class="badge caution">⭐⭐ Wide Error Margin (±3-5%)</span>
+            <span class="badge nondiagnostic">Not Diagnostic</span>
+          </div>
+        </div>
+
+        <div class="section-label def">📖 Medical & Physical Definition</div>
+        <p class="def-content">
+          Dual-wavelength spectrophotometry utilizing <strong>Red light (660 nm)</strong> and <strong>Infrared light (940 nm)</strong>. Oxygenated hemoglobin ($\text{HbO}_2$) absorbs more infrared light, while deoxygenated hemoglobin ($\text{Hb}$) absorbs more red light. The ratio of reflected absorption calculates the estimated percentage of oxygen-saturated blood cells.
+        </p>
+
+        <div class="section-label why-not">⚠️ Why Doctors Don't Trust It</div>
+        <div class="clinical-box">
+          <ul>
+            <li><strong>Reflective vs. Transmissive Measurement:</strong> Hospital oximeters shine light completely <em>through</em> thin translucent fingertips (*transmission*). Smartwatches measure light bouncing back through dense skin, subcutaneous fat, tendons, and the ulnar bone (*reflection*), introducing major calibration variance.</li>
+            <li><strong>Sleep Posture Compression Drops:</strong> Sleeping on your arm compresses wrist capillary flow, causing localized hypoperfusion that results in false-low alarms (e.g., watch warns of 86% SpO2 when true blood oxygen is 98%).</li>
+            <li><strong>Low Perfusion & Nail Polish / Pigment:</strong> Poor circulation or cold hands cause reflected SpO2 readings to fail or display erratically.</li>
+          </ul>
+        </div>
+
+        <div class="vs-box">
+          <strong>Hospital Standard:</strong> Arterial Blood Gas (ABG) lab testing or medical-grade Transmissive Fingertip Pulse Oximetry ($\pm 1\%$ accuracy).
+        </div>
+      </article>
+
+      <!-- 4. Skin Temperature Sensor -->
+      <article class="sensor-card" data-category="metabolic">
+        <div class="card-top">
+          <div class="card-title-group">
+            <h3>4. Wrist Skin Temperature Thermistor</h3>
+            <div class="card-sub">Menstrual Cycle Tracking & Baseline Deviation</div>
+          </div>
+          <div class="badges">
+            <span class="badge caution">⭐ Relative Baseline Only</span>
+            <span class="badge nondiagnostic">Not a Clinical Thermometer</span>
+          </div>
+        </div>
+
+        <div class="section-label def">📖 Medical & Physical Definition</div>
+        <p class="def-content">
+          High-precision contact thermistors positioned on the rear ceramic backplate that sample wrist surface skin temperature every 5 seconds during sleep. Algorithms combine this with ambient air temperature compensation to track nightly deviations from personal baseline.
+        </p>
+
+        <div class="section-label why-not">⚠️ Why Doctors Don't Trust It</div>
+        <div class="clinical-box">
+          <ul>
+            <li><strong>Skin Temperature $\neq$ Core Body Temperature:</strong> Clinically meaningful core temperature is controlled by the hypothalamus. Wrist skin temperature fluctuates wildly based on room temperature, blankets, fan airflow, and local sweating.</li>
+            <li><strong>Cannot Diagnose Fevers:</strong> A patient experiencing a systemic fever ($39^\circ\text{C} / 102.2^\circ\text{F}$) can have a cool wrist ($33^\circ\text{C}$) due to peripheral vasoconstriction during the onset of chills.</li>
+          </ul>
+        </div>
+
+        <div class="vs-box">
+          <strong>Hospital Standard:</strong> Core body temperature thermometers (Tympanic ear, Oral, or Rectal calibrated clinical thermometers).
+        </div>
+      </article>
+
+      <!-- 5. Bioelectrical Impedance Analysis (BIA) -->
+      <article class="sensor-card" data-category="metabolic">
+        <div class="card-top">
+          <div class="card-title-group">
+            <h3>5. Bioelectrical Impedance Analysis (BIA)</h3>
+            <div class="card-sub">Body Fat %, Skeletal Muscle & Body Water</div>
+          </div>
+          <div class="badges">
+            <span class="badge nondiagnostic">⭐ High Hydration Sensitivity</span>
+            <span class="badge nondiagnostic">Lifestyle Estimate Only</span>
+          </div>
+        </div>
+
+        <div class="section-label def">📖 Medical & Physical Definition</div>
+        <p class="def-content">
+          Passes an imperceptible micro-current between side electrode buttons and the rear backplate to measure electrical resistance (impedance) across body tissue. Because hydrated muscle conducts electricity faster than anhydrous body fat, algorithms calculate body composition.
+        </p>
+
+        <div class="section-label why-not">⚠️ Why Doctors Don't Trust It</div>
+        <div class="clinical-box">
+          <ul>
+            <li><strong>Upper-Body Short Circuit:</strong> Current takes the path of least resistance across the arms and chest, completely bypassing fat and muscle mass in the abdomen, glutes, and legs.</li>
+            <li><strong>Hydration Swings:</strong> Drinking a glass of water, sweating during a workout, drinking coffee, or retaining water can swing body fat readings by $\pm 3\text{--}6\%$ within 30 minutes without any true physiological fat change.</li>
+          </ul>
+        </div>
+
+        <div class="vs-box">
+          <strong>Hospital Standard:</strong> Dual-Energy X-Ray Absorptiometry (DEXA scan) or Hydrostatic Underwater Weighing.
+        </div>
+      </article>
+
+      <!-- 6. 6-Axis IMU & Fall Detection -->
+      <article class="sensor-card" data-category="motion">
+        <div class="card-top">
+          <div class="card-title-group">
+            <h3>6. 6-Axis IMU (Accelerometer & Fall Detection)</h3>
+            <div class="card-sub">Impact G-Force Sensing & Immobility Trigger</div>
+          </div>
+          <div class="badges">
+            <span class="badge screening">⭐⭐ High-Impact Sensing</span>
+            <span class="badge caution">False Positive Risk</span>
+          </div>
+        </div>
+
+        <div class="section-label def">📖 Medical & Physical Definition</div>
+        <p class="def-content">
+          Combines a 3-axis MEMS accelerometer (sensing up to $\pm 32g$ impact vectors) and a 3-axis gyroscope. Fall algorithms trigger an emergency SOS countdown when a sudden severe deceleration impact is immediately followed by 60 seconds of complete user immobility.
+        </p>
+
+        <div class="section-label why-not">⚠️ Why Doctors Don't Trust It</div>
+        <div class="clinical-box">
+          <ul>
+            <li><strong>False Alarms from Daily Impacts:</strong> Hand clapping, slamming a heavy door, athletic high-fives, or dropping boxes often exceed impact thresholds, triggering false 911 calls.</li>
+            <li><strong>Misses Soft / Sliding Falls:</strong> Fainting spells (syncope), slipping slowly off a bed, or sliding down a wall rarely produce the sharp G-force peak required to trigger the alarm, leaving frail elderly falls undetected.</li>
+          </ul>
+        </div>
+
+        <div class="vs-box">
+          <strong>Hospital Standard:</strong> Clinical Fall Risk Assessment & Dedicated Monitored Medical Alert Pendants.
+        </div>
+      </article>
+
+    </div>
+
+    <!-- Summary Comparison Table -->
+    <section class="table-section">
+      <h2>Comprehensive Clinical Comparison</h2>
+      <p>Quick reference matrix comparing consumer wrist sensors against hospital diagnostic standards.</p>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Sensor</th>
+              <th>What It Measures</th>
+              <th>Hospital Gold Standard</th>
+              <th>Why Doctors Don't Fully Trust It</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Optical PPG</strong></td>
+              <td>Capillary blood volume light absorption</td>
+              <td>3-Lead to 5-Lead Hospital ECG</td>
+              <td>Motion artifacts, cold vasoconstriction & false arrhythmia spikes.</td>
+            </tr>
+            <tr>
+              <td><strong>Digital Crown ECG</strong></td>
+              <td>Bipolar Lead-I electrical vector</td>
+              <td>12-Lead Diagnostic ECG</td>
+              <td>Single angle only; blind to active heart attacks (STEMI) & silent ischemia.</td>
+            </tr>
+            <tr>
+              <td><strong>SpO2 Oximeter</strong></td>
+              <td>Dual-wavelength wrist reflectance</td>
+              <td>Fingertip Transmission / ABG Lab</td>
+              <td>Sleep posture capillary compression triggers false hypoxia alarms.</td>
+            </tr>
+            <tr>
+              <td><strong>Skin Thermistor</strong></td>
+              <td>Wrist surface shell temperature</td>
+              <td>Core Body Thermometer (Hypothalamic)</td>
+              <td>Confounded by room air, blankets, and peripheral vascular chills.</td>
+            </tr>
+            <tr>
+              <td><strong>BIA Body Fat</strong></td>
+              <td>Upper-body electrical impedance</td>
+              <td>DEXA Scan / Hydrostatic</td>
+              <td>Current skips lower body; highly volatile based on hydration & caffeine.</td>
+            </tr>
+            <tr>
+              <td><strong>6-Axis IMU</strong></td>
+              <td>Deceleration G-force + Immobility</td>
+              <td>Clinical Mobility Assessment</td>
+              <td>Misses slow sliding falls / syncope; triggers on hand clapping.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+      <p>Smartwatch Sensor Clinical Reference Guide • Pair programmed for SRWC Healthcare Exploration</p>
+      <p style="margin-top: 8px;"><a href="smartwatch_3d.html" style="color: var(--accent); text-decoration: none; font-weight: 700;">← Return to 3D Smartwatch Interactive Explorer</a></p>
+    </footer>
+
+  </div>
+
+  <!-- Category Filtering Script -->
+  <script>
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    const cards = document.querySelectorAll('.sensor-card');
+
+    filterButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        const filter = btn.getAttribute('data-filter');
+
+        cards.forEach(card => {
+          if (filter === 'all' || card.getAttribute('data-category') === filter) {
+            card.style.display = 'block';
+          } else {
+            card.style.display = 'none';
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>
